@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1200, shrink-to-fit=no">
+<title>사분면 성향 체크</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/interact.js/1.10.27/interact.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<style>
+:root {
+  --pink: #f2c2cd;
+  --pink-light: #fdeef2;
+  --pink-mid: #e8a0b0;
+  --pink-dark: #c97b91;
+  --white: #ffffff;
+  --radius: 12px;
+  --edit-radius: 6px;
+  --font-serif: 'Noto Serif KR', serif;
+  --font-sans: 'Noto Sans KR', sans-serif;
+  --aside-w: 320px;
+  --gray-light: #f9f4f6;
+  --gray-border: #edd5dd;
+  --text: #3d2530;
+  --text-muted: #9b7280;
+  --shadow: 0 2px 16px rgba(210,130,155,0.10);
+}
+
+aside::-webkit-scrollbar { width: 4px; }
+aside::-webkit-scrollbar-track { background: transparent; }
+aside::-webkit-scrollbar-thumb { background: var(--pink); border-radius: 99px; }
+aside::-webkit-scrollbar-thumb:hover { background: var(--pink-mid); }
+aside { scrollbar-width: thin; scrollbar-color: var(--pink) transparent; }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-sans);
+  background: #f9f9f9;
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app { display: flex; flex: 1; min-height: 100vh; }
+
+aside {
+  width: var(--aside-w);
+  min-width: var(--aside-w);
+  background: var(--white);
+  border-right: 1.5px solid var(--pink);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.aside-logo {
+  padding: 22px 20px 16px;
+  border-bottom: 1px solid var(--pink);
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pink-dark);
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.aside-logo span { font-size: 18px; }
+
+.section { padding: 16px 16px 12px; border-bottom: 1px solid var(--pink); }
+.section-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: var(--pink-dark);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.mini-desc { font-size: 10px; color:#838383; letter-spacing: 2px; margin-bottom: 12px; }
+
+.marker-type-row { display: flex; gap: 6px; margin-bottom: 10px; }
+.type-btn {
+  flex: 1; padding: 6px 0;
+  border: 1.5px solid #ddd; background: transparent;
+  border-radius: var(--edit-radius);
+  font-family: var(--font-sans); font-size: 12px;
+  color: var(--text-muted); cursor: pointer; transition: all .18s;
+}
+.type-btn.active {
+  background: var(--pink-light); border: 1.5px solid var(--pink);
+  color: var(--text); font-weight: 600;
+}
+
+.marker-rows { display: flex; flex-direction: column; gap: 8px; }
+.marker-row {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--gray-light); border-radius: var(--edit-radius);
+  padding: 7px 9px; position: relative;
+}
+.marker-row .color-swatch {
+  width: 28px; height: 28px; border-radius: 7px;
+  border: 2px solid var(--pink); cursor: pointer;
+  flex-shrink: 0; position: relative; overflow: hidden;
+}
+.marker-row .color-swatch input[type="color"] {
+  position: absolute; inset: -4px;
+  width: calc(100%+8px); height: calc(100%+8px);
+  opacity: 0; cursor: pointer;
+}
+.marker-row .hex-input {
+  flex: 1; border: 1px solid var(--pink); border-radius: 7px;
+  padding: 5px 8px; font-size: 12px; font-family: monospace;
+  background: var(--white); color: var(--text); outline: none;
+}
+.marker-row .hex-input:focus { border-color: var(--pink-dark); }
+.marker-row .thumb {
+  width: 28px; height: 28px; border-radius: 7px;
+  border: 2px solid var(--pink); object-fit: cover; flex-shrink: 0;
+  background: var(--pink-light); display: flex; align-items: center;
+  justify-content: center; font-size: 14px; overflow: hidden;
+}
+.marker-row .thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+.icon-btn {
+  background: none; border: none; cursor: pointer; padding: 4px;
+  border-radius: 6px; color: var(--text-muted); font-size: 14px;
+  transition: background .15s, color .15s; display: flex;
+  align-items: center; justify-content: center;
+}
+.icon-btn:hover { background: var(--pink-light); color: var(--pink-dark); }
+
+.marker-count {
+  font-size: 10px; background: var(--pink); color: var(--text);
+  border-radius: var(--edit-radius); padding: 1px 6px;
+  font-weight: 700; min-width: 20px; text-align: center;
+}
+
+.file-label {
+  display: flex; align-items: center; gap: 5px;
+  padding: 5px 10px; background: var(--pink-light);
+  border: 1px solid var(--pink); border-radius: 7px;
+  font-size: 12px; color: var(--pink-dark);
+  cursor: pointer; transition: background .15s; flex-shrink: 0;
+}
+.file-label:hover { background: var(--pink); color: var(--text); }
+.file-label input { display: none; }
+
+.add-marker-btn {
+  width: 100%; margin-top: 10px; padding: 8px;
+  border: 1.5px dashed var(--pink-mid); border-radius: var(--edit-radius);
+  background: transparent; font-size: 12px; color: var(--pink-dark);
+  cursor: pointer; transition: background .15s; font-family: var(--font-sans);
+}
+.add-marker-btn:hover { background: var(--pink-light); }
+
+.quad-grid { display: grid; gap: 8px; margin-bottom: 4px; }
+.quad-btn {
+  padding: 9px 6px; border: 1.5px solid #ddd; background: #ffffff;
+  border-radius: var(--edit-radius); font-size: 12px; font-family: var(--font-sans);
+  color: var(--text-muted); cursor: pointer; transition: all .18s;
+  text-align: center; line-height: 1.3; word-break: keep-all; width: 100%;
+}
+.quad-btn.active { background: var(--pink-light); color: var(--text); font-weight: 600; border-color: var(--pink); }
+.title-row { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+.edit-icon-btn {
+  background: none; border: none; cursor: pointer; color: var(--pink-dark);
+  font-size: 14px; padding: 2px 4px; border-radius: 5px; transition: background .15s;
+}
+.edit-icon-btn:hover { background: var(--pink-light); }
+
+.comment-color-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.comment-color-row label { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
+.mini-color {
+  width: 24px; height: 24px; border-radius: 6px;
+  border: 1.5px solid var(--pink); cursor: pointer;
+  position: relative; overflow: hidden; flex-shrink: 0;
+}
+.mini-color input[type="color"] {
+  position: absolute; inset: -4px;
+  width: calc(100%+8px); height: calc(100%+8px);
+  opacity: 0; cursor: pointer;
+}
+.add-comment-btn {
+  padding: 7px 14px; background: transparent;
+  border: 1.5px dashed var(--pink-mid); border-radius: var(--edit-radius);
+  font-size: 12px; font-family: var(--font-sans); color: var(--pink-dark);
+  cursor: pointer; transition: background .15s; flex-shrink: 0;
+}
+.add-comment-btn:hover { background: var(--pink-light); }
+
+main {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; padding: 32px 24px;
+  overflow-y: auto; min-height: 100vh;
+}
+.preview-toolbar {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 16px; width: 100%; max-width: 720px;
+}
+.preview-toolbar h2 { font-family: var(--font-serif); font-size: 14px; color: var(--text-muted); flex: 1; }
+.save-btn {
+  padding: 8px 18px; background: var(--pink-dark); color: var(--white);
+  border: none; border-radius: var(--edit-radius); font-size: 13px;
+  font-family: var(--font-sans); font-weight: 600; cursor: pointer;
+  transition: background .18s; display: flex; align-items: center; gap: 6px;
+}
+.save-btn:hover { background: var(--text); }
+
+#preview {
+  background: var(--white); border-radius: var(--radius);
+  box-shadow: var(--shadow); width: 100%; max-width: 720px;
+  min-height: 500px; position: relative; overflow: hidden; padding: 32px;
+}
+
+.preview-quad-grid { display: grid; gap: 16px; width: 100%; }
+.preview-quad-grid.grid-2x2 { grid-template-columns: 1fr 1fr; }
+.preview-quad-grid.grid-2x1 { grid-template-columns: 1fr 1fr; }
+
+.quad-card {
+  position: relative; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; border-radius: 10px;
+}
+.quad-title {
+  font-size: 12px; font-weight: 700; color: #4b4b4b;
+  font-family: var(--font-sans); padding: 4px 16px 6px; flex-shrink: 0;
+  background-color: #fff; margin-bottom: 8px;
+  box-shadow: 0 0 6px 1px #e5e5e5; border-radius: 20px; border: 1px solid #4b4b4b;
+}
+.quad-card svg { width: 100%; height: auto; aspect-ratio: 1; }
+
+.preview-marker {
+  position: absolute; cursor: grab; touch-action: none;
+  transform-origin: top left; user-select: none;
+  overflow: visible; border-radius: 50%;
+}
+.preview-marker:active { cursor: grabbing; box-shadow: 0 4px 16px rgba(0,0,0,0.18); }
+.preview-marker img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; display: block; }
+
+.preview-comment {
+  position: absolute; border-radius: 10px; padding: 4px 12px;
+  font-size: 11px; font-family: var(--font-sans); cursor: grab;
+  touch-action: none; user-select: none; max-width: 200px;
+  word-break: break-word; line-height: 1.5;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.08); transition: box-shadow .15s;
+}
+.preview-comment:active { cursor: grabbing; box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+.comment-delete {
+  position: absolute; top: -8px; right: -8px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #ff3030; color: white; border: none;
+  font-size: 11px; cursor: pointer; display: none;
+  align-items: center; justify-content: center; line-height: 1;
+}
+.preview-comment:hover .comment-delete { display: flex; }
+
+.overlay {
+  position: fixed; inset: 0; background: rgba(6,6,6,0.53);
+  z-index: 100; display: flex; align-items: center; justify-content: center;
+}
+.overlay.hidden { display: none; }
+
+.edit-modal {
+  background: var(--white); border-radius: var(--radius);
+  padding: 24px; width: 340px;
+  box-shadow: 0 8px 40px rgba(61,37,48,0.18);
+  cursor: move; touch-action: none;
+}
+.form-group { margin-bottom: 14px; }
+.form-group label {
+  font-size: 11px; color: var(--text-muted); letter-spacing: 0.5px;
+  font-weight: 600; display: block; margin-bottom: 5px; text-transform: uppercase;
+}
+.form-group select, .form-group input[type="text"] {
+  width: 100%; border: 1.5px solid var(--pink); border-radius: 8px;
+  padding: 8px 10px; font-size: 13px; font-family: var(--font-sans);
+  color: var(--text); outline: none; background: var(--white); transition: border-color .15s;
+}
+.form-group select:focus, .form-group input[type="text"]:focus { border-color: var(--pink-dark); }
+.axis-hint { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; line-height: 1.6; }
+.axis-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.axis-grid .form-group { margin-bottom: 0; }
+.modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.modal-btn {
+  padding: 8px 18px; border-radius: 9px; font-size: 13px;
+  font-family: var(--font-sans); font-weight: 600; cursor: pointer;
+  transition: all .15s; border: 1.5px solid var(--pink);
+}
+.modal-btn.cancel { background: transparent; color: var(--text-muted); }
+.modal-btn.cancel:hover { background: var(--pink-light); }
+.modal-btn.confirm { background: var(--pink-dark); color: white; border-color: var(--pink-dark); }
+.modal-btn.confirm:hover { background: var(--text); border-color: var(--text); }
+.modal-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+.modal-tab {
+  flex: 1; padding: 7px 0; border: 1.5px solid #ddd;
+  border-radius: var(--edit-radius); background: transparent;
+  font-size: 12px; font-family: var(--font-sans);
+  color: var(--text-muted); cursor: pointer; transition: all .15s;
+}
+.modal-tab.active { background: var(--pink-light); border-color: var(--pink); color: var(--text); font-weight: 600; }
+
+.quad-category-card { background: var(--gray-light); border-radius: var(--edit-radius); padding: 8px; margin-bottom: 8px; }
+.quad-category-label {
+  font-size: 12px; font-weight: 700; color: var(--pink-dark);
+  letter-spacing: 0.5px; text-transform: uppercase;
+  margin-bottom: 6px; width: fit-content; padding: 0 12px 4px 0;
+}
+.quad-category-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.quad-category-header { display: flex; align-items: center; margin-bottom: 6px; }
+.cat-action-btn {
+  background: none; border: 1px solid var(--pink); border-radius: 4px;
+  font-size: 10px; padding: 1px 5px; cursor: pointer;
+  color: var(--pink-dark); line-height: 1.6; transition: background .15s;
+}
+.cat-action-btn:hover { background: var(--pink-light); }
+
+textarea {
+  flex: 1; border: 1.5px solid var(--pink); border-radius: 8px;
+  padding: 7px 10px; font-size: 13px; font-family: var(--font-sans);
+  outline: none; color: var(--text); background: var(--white); resize: vertical;
+}
+textarea:focus { border-color: var(--pink-dark); }
+
+@media (max-width: 768px) {
+  .app { flex-direction: column; }
+  aside {
+    width: 100%; min-width: unset; height: auto; position: static;
+    border-right: none; border-bottom: 1.5px solid var(--pink);
+    max-height: 50vh; overflow-y: auto;
+  }
+  main { padding: 16px 12px; }
+  #preview { padding: 20px 12px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<aside>
+  <div class="aside-logo"><span>사분면 성향 체크</span></div>
+
+  <!-- 타이틀 -->
+  <div class="section">
+    <div class="section-title">타이틀</div>
+    <p class="mini-desc">강조하고 싶은 부분은 *으로 감싸주세요.<br/>ex: *입 짧은* 고라니</p>
+    <input type="text" id="titleInput" value="*■■*의 성향"
+      style="width:100%;border:1.5px solid var(--pink);border-radius:8px;padding:7px 10px;font-size:13px;font-family:var(--font-sans);outline:none;color:var(--text);background:var(--white);margin-bottom:8px;box-sizing:border-box;"
+      oninput="renderTitle()">
+    <div class="comment-color-row">
+      <label>강조 텍스트</label>
+      <div class="mini-color" id="titleEmSwatch" style="background:#c97b91">
+        <input type="color" id="titleEmColor" value="#c97b91"
+          oninput="document.getElementById('titleEmSwatch').style.background=this.value; renderTitle()">
+      </div>
+      <label style="margin-left:8px">텍스트</label>
+      <div class="mini-color" id="titleTxSwatch" style="background:#333333">
+        <input type="color" id="titleTxColor" value="#333333"
+          oninput="document.getElementById('titleTxSwatch').style.background=this.value; renderTitle()">
+      </div>
+    </div>
+  </div>
+
+  <!-- 마커 -->
+  <div class="section" id="markerSection">
+    <div class="section-title">마커</div>
+    <p class="mini-desc">마커 타입 변경 시, 기존의 마커는 모두 삭제됩니다.</p>
+    <div class="marker-type-row">
+      <button class="type-btn active" id="typeColor" onclick="switchMarkerType('color')">컬러</button>
+      <button class="type-btn" id="typeImg" onclick="switchMarkerType('image')">스티커</button>
+    </div>
+    <div class="marker-rows" id="markerRows"></div>
+    <button class="add-marker-btn" onclick="addMarkerRow()">＋ 마커 추가</button>
+  </div>
+
+  <!-- 사분면 -->
+  <div class="section">
+    <div class="title-row" style="justify-content:space-between;">
+      <div class="section-title" style="margin-bottom:0">사분면</div>
+      <div>
+        <button id="titleLockBtn" title="타이틀 연동 잠금"
+          style="background:none;border:0 none;padding:2px 4px;cursor:pointer;font-size:14px;">🔗</button>
+        <button class="edit-icon-btn" onclick="openEditModal()" title="편집">✏️</button>
+      </div>
+    </div>
+    <p class="mini-desc">🔗⛓️‍💥 : 타이틀 텍스트 연동/비연동<br/>✏️ : 카테고리 추가, 수정</p>
+    <div class="quad-grid" id="quadGrid"></div>
+  </div>
+
+  <!-- 코멘트 박스 -->
+  <div class="section" id="commentSection">
+    <div class="section-title">코멘트 박스</div>
+    <textarea id="commentText" placeholder="텍스트 입력..." maxlength="200" rows="3"
+      oninput="syncCommentColor()"
+      style="width:100%;box-sizing:border-box;margin-bottom:6px;"></textarea>
+    <div style="display:flex;gap:6px;margin-bottom:8px;">
+      <button class="add-comment-btn" id="addCommentBtn" style="flex:1;" onclick="addComment()">추가</button>
+      <button class="add-comment-btn" id="copyCommentBtn" style="flex:1;display:none;" onclick="copyComment()">복사</button>
+    </div>
+    <div class="comment-color-row">
+      <label>배경</label>
+      <div class="mini-color" id="bgColorSwatch" style="background:#ffffff">
+        <input type="color" id="commentBg" value="#ffffff"
+          oninput="document.getElementById('bgColorSwatch').style.background=this.value; syncCommentColor()">
+      </div>
+      <label style="margin-left:8px">글자</label>
+      <div class="mini-color" id="txColorSwatch" style="background:#333333">
+        <input type="color" id="commentTx" value="#333333"
+          oninput="document.getElementById('txColorSwatch').style.background=this.value; syncCommentColor()">
+      </div>
+    </div>
+    <div id="colorPresetRow" style="display:none;margin-top:4px;">
+      <div style="font-size:10px;color:var(--text-muted);letter-spacing:1.5px;margin-bottom:6px;">COLOR PRESET</div>
+      <div id="colorPresets" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+    </div>
+  </div>
+
+  <!-- 저장 -->
+  <div class="section" style="border-bottom:none;padding-top:12px">
+    <button class="save-btn" style="width:100%;justify-content:center" onclick="saveImage()">
+      📷 이미지 저장
+    </button>
+  </div>
+</aside>
+
+<main>
+  <div class="preview-toolbar"><h2>미리보기</h2></div>
+  <div id="preview">
+    <div id="previewTitle" style="width:100%;margin-bottom:16px;font-family:var(--font-sans);font-size:22px;font-weight:700;line-height:1.5;word-break:keep-all;"></div>
+    <div class="preview-quad-grid grid-2x2" id="previewQuadGrid"></div>
+  </div>
+</main>
+
+</div>
+
+<!-- 편집 오버레이 -->
+<div class="overlay hidden" id="overlay" onclick="closeEditOnBg(event)">
+  <div class="edit-modal" id="editModal">
+    <div class="modal-tabs">
+      <button class="modal-tab active" id="tabEdit" onclick="switchModalTab('edit')">수정</button>
+      <button class="modal-tab" id="tabNew" onclick="switchModalTab('new')">신규</button>
+    </div>
+    <div id="paneEdit">
+      <div class="form-group">
+        <label>주제</label>
+        <select id="editSubject" onchange="loadSubjectData()"></select>
+      </div>
+      <div class="form-group">
+        <label>주제명 변경</label>
+        <input type="text" id="editNewSubject" placeholder="주제 이름 입력">
+      </div>
+      <div class="axis-hint">y1 = 상단 &nbsp;|&nbsp; y2 = 하단 &nbsp;|&nbsp; x1 = 좌측 &nbsp;|&nbsp; x2 = 우측</div>
+      <div class="axis-grid">
+        <div class="form-group"><label>y1</label><input type="text" id="ly1"></div>
+        <div class="form-group"><label>y2</label><input type="text" id="ly2"></div>
+        <div class="form-group"><label>x1</label><input type="text" id="lx1"></div>
+        <div class="form-group"><label>x2</label><input type="text" id="lx2"></div>
+      </div>
+      <div class="modal-btns">
+        <button class="modal-btn cancel" onclick="closeEditModal()">취소</button>
+        <button class="modal-btn confirm" onclick="confirmEdit()">완료</button>
+      </div>
+    </div>
+    <div id="paneNew" style="display:none">
+      <div class="form-group">
+        <label>카테고리</label>
+        <select id="newCategory"></select>
+      </div>
+      <div class="form-group">
+        <label>주제명</label>
+        <input type="text" id="newSubject" placeholder="주제 이름 입력">
+      </div>
+      <div class="axis-hint">y1 = 상단 &nbsp;|&nbsp; y2 = 하단 &nbsp;|&nbsp; x1 = 좌측 &nbsp;|&nbsp; x2 = 우측</div>
+      <div class="axis-grid">
+        <div class="form-group"><label>y1</label><input type="text" id="nly1"></div>
+        <div class="form-group"><label>y2</label><input type="text" id="nly2"></div>
+        <div class="form-group"><label>x1</label><input type="text" id="nlx1"></div>
+        <div class="form-group"><label>x2</label><input type="text" id="nlx2"></div>
+      </div>
+      <div class="modal-btns">
+        <button class="modal-btn cancel" onclick="closeEditModal()">취소</button>
+        <button class="modal-btn confirm" onclick="confirmNew()">추가</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 프리셋 버튼 -->
+<button id="presetBtn" onclick="openPresetModal()" title="저장/불러오기"
+  style="position:fixed;bottom:24px;right:24px;width:44px;height:44px;border-radius:50%;background:var(--pink-dark);border:none;color:var(--white);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.15);transition:background .15s;z-index:50;">
+  <i class="bi bi-stars"></i>
+</button>
+
+<!-- 프리셋 모달 -->
+<div class="overlay hidden" id="presetOverlay" onclick="closePresetOnBg(event)">
+  <div style="background:var(--white);border-radius:var(--radius);padding:24px;width:300px;box-shadow:0 8px 40px rgba(61,37,48,0.18);">
+    <div style="font-family:var(--font-serif);font-size:15px;color:var(--text);margin-bottom:16px;">✦ 프리뷰 저장 / 불러오기</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button onclick="downloadPreset()"
+        style="padding:10px;background:var(--pink-dark);color:var(--white);border:none;border-radius:var(--edit-radius);font-size:13px;font-family:var(--font-sans);font-weight:600;cursor:pointer;">
+        📥 프리뷰 다운로드
+      </button>
+      <label style="padding:10px;background:var(--pink-light);border:1.5px solid var(--pink);border-radius:var(--edit-radius);font-size:13px;font-family:var(--font-sans);font-weight:600;cursor:pointer;text-align:center;color:var(--text);">
+        📤 프리뷰 업로드
+        <input type="file" accept=".json" style="display:none;" onchange="uploadPreset(event)">
+      </label>
+    </div>
+    <button onclick="closePresetModal()"
+      style="margin-top:14px;width:100%;padding:8px;background:transparent;border:1.5px solid var(--pink);border-radius:var(--edit-radius);font-size:12px;font-family:var(--font-sans);color:var(--text-muted);cursor:pointer;">
+      닫기
+    </button>
+  </div>
+</div>
+
+<!-- 공지 모달 -->
+<div class="overlay" id="noticeOverlay" onclick="closeNoticeOnBg(event)">
+  <div style="background:var(--white);border-radius:var(--radius);padding:28px 24px;width:360px;max-width:90vw;box-shadow:0 8px 40px rgba(61,37,48,0.22);position:relative;">
+    <div style="font-family:var(--font-serif);font-size:16px;font-weight:700;color:var(--pink-dark);margin-bottom:16px;">공지사항</div>
+    <ul style="list-style:none;display:flex;flex-direction:column;gap:10px;">
+      <li style="font-size:13px;font-family:var(--font-sans);color:var(--text);line-height:1.6;padding:10px 14px;background:var(--pink-light);border-radius:var(--edit-radius);">💻 최적 환경 : PC 크롬. 📱 모바일은! 안 될 수도... 될 수도...</li>
+      <li style="font-size:13px;font-family:var(--font-sans);color:var(--text);line-height:1.6;padding:10px 14px;background:var(--pink-light);border-radius:var(--edit-radius);">✅ 사분면은 총 4개까지 선택 가능하며 편집 및 신규 추가가 가능합니다.</li>
+      <li style="font-size:13px;font-family:var(--font-sans);color:var(--text);line-height:1.6;padding:10px 14px;background:var(--pink-light);border-radius:var(--edit-radius);">⭐ 오른쪽 하단의 반짝이를 누르면 현재 프리뷰 상태의 다운로드&업로드가 가능합니다.</li>
+      <li style="font-size:13px;font-family:var(--font-sans);color:var(--text);line-height:1.6;padding:10px 14px;background:var(--pink-light);border-radius:var(--edit-radius);">⚠️ 오류 혹은 원하는 기능이 있다면 직멘 주세요!</li>
+    </ul>
+    <button onclick="closeNotice()"
+      style="margin-top:20px;width:100%;padding:9px;background:var(--pink-dark);color:var(--white);border:none;border-radius:var(--edit-radius);font-size:13px;font-family:var(--font-sans);font-weight:600;cursor:pointer;">
+      닫기
+    </button>
+  </div>
+</div>
+
+<!-- ? 버튼 -->
+<button onclick="openNotice()" title="공지사항"
+  style="position:fixed;top:16px;right:16px;width:36px;height:36px;border-radius:50%;background:var(--pink-dark);color:var(--white);border:none;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.15);z-index:50;transition:background .15s;">
+  ?
+</button>
+<script>
+// ── 상태 ──
+let markerType = 'color';
+let markers = [];
+let markerIdCnt = 0;
+let commentIdCnt = 0;
+let uploadedFiles = {};  // markerId -> { src(base64), w }
+let editingCommentId = null;
+let titleLocked = false;
+
+const DEFAULT_CATEGORIES = [
+  {
+    id: 'cat1', name: '👤 성향',
+    quads: [
+      { id: 'q1', name: '겉바속촉', labels: { y1:'겉촉촉', y2:'겉바삭', x1:'속촉촉', x2:'속바삭' }, active: true },
+      { id: 'q2', name: '표현의 온도', labels: { y1:'직접적', y2:'간접적', x1:'다정', x2:'까칠' }, active: true },
+      { id: 'q3', name: '식사 타입', labels: { y1:'대식가', y2:'소식가', x1:'미식가', x2:'생존형' }, active: true },
+      { id: 'q4', name: '연락 스타일', labels: { y1:'통화', y2:'텍스트', x1:'자주', x2:'가끔' }, active: true },
+    ]
+  },
+  {
+    id: 'cat2', name: '☀️ 수면',
+    quads: [
+      { id: 'q5', name: '기상과 취침', labels: { y1:'일찍잔다', y2:'늦게잔다', x1:'일찍일어난다', x2:'늦게일어난다' }, active: false },
+      { id: 'q6', name: '쿨냥이vs통모짜', labels: { y1:'바로/잠든다', y2:'뒤척이다/잠든다', x1:'잠버릇이/없다', x2:'잠버릇이/심하다' }, active: false },
+      { id: 'q7', name: '꿈', labels: { y1:'자주꾼다', y2:'별로안꾼다', x1:'일상적이다', x2:'이상하다' }, active: false },
+    ]
+  },
+  {
+    id: 'cat2', name: '🏫 청춘! ',
+    quads: [
+      { id: 'q5', name: '타입', labels: { y1:'우리무리얌', y2:'고독한늑대', x1:'모범생', x2:'양아치' }, active: false },
+      { id: 'q6', name: '두뇌vs신체', labels: { y1:'성적이/높다', y2:'성적이/낮다', x1:'체육을/잘한다', x2:'체육을/못한다' }, active: false },
+      { id: 'q7', name: '진입장벽', labels: { y1:'첫인상/좋다', y2:'첫인상/어렵다', x1:'친해지기/쉽다', x2:'친해지기/어렵다' }, active: false },
+      { id: 'q7', name: '해피로맨스데이', labels: { y1:'기념일은/꼭챙겨야지', y2:'오늘이/그날이었어?', x1:'우정초코', x2:'진심초코' }, active: false },
+    ]
+  },
+  {
+    id: 'cat3', name: '🍞 식빵 달리기 럭키스케베는 성공할 수 있는가?',
+    quads: [
+      { id: 'q8', name: '사전 준비', labels: { y1:'이른 기상', y2:'늦잠이다!', x1:'식사는 필수', x2:'아침은 무리' }, active: false },
+      { id: 'q9', name: '등교 루트', labels: { y1:'현대문명의/기술', y2:'파워 워킹', x1:'거리가 가깝다', x2:'거리가 멀다' }, active: false },
+      { id: 'q10', name: '위험 감지', labels: { y1:'반사신경이/좋다', y2:'반사신경이/나쁘다', x1:'맷집이/좋다', x2:'연약한/종이인형' }, active: false },
+    ]
+  },
+  {
+    id: 'cat4', name: '🧟 좀비사태',
+    quads: [
+      { id: 'q11', name: '생존 방식', labels: { y1:'능동공격', y2:'안전제일', x1:'솔플', x2:'팀플' }, active: false },
+      { id: 'q12', name: '심신 파워', labels: { y1:'강철멘탈', y2:'유리멘탈', x1:'공격력/약하다', x2:'공격력/강하다' }, active: false },
+      { id: 'q13', name: '희생판단', labels: { y1:'본인희생', y2:'타인희생', x1:'끝까지/함께', x2:'살사람은/살아야죠' }, active: false },
+      { id: 'q14', name: '감염이 된 동료는…', labels: { y1:'아직/사람이다', y2:'이미/좀비다', x1:'구해야/한다', x2:'처리해야/한다' }, active: false },
+    ]
+  },
+  {
+    id: 'cat5', name: '💞 페어',
+    quads: [
+      { id: 'q15', name: '상대의 이성 친구에 대하여', labels: { y1:'신경이 쓰인다', y2:'신경 쓰지 않는다', x1:'티를 낸다', x2:'티를 내지 않는다' }, active: false },
+      { id: 'q16', name: '데이트 타입', labels: { y1:'자주', y2:'가끔', x1:'아웃도어', x2:'인도어' }, active: false },
+      { id: 'q17', name: '기념일', labels: { y1:'확실하게/기억한다', y2:'어렴풋이/기억한다', x1:'화려하게/챙긴다', x2:'소소하게/챙긴다' }, active: false },
+      { id: 'q18', name: '왕 유치한 커플 아이템', labels: { y1:'좋아한다', y2:'싫어한다', x1:'상대에게/맞춰준다', x2:'내의견을/어필한다' }, active: false },
+    ]
+  },
+  {
+    id: 'cat6', name: '⚠️ 위기의 페어',
+    quads: [
+      { id: 'q19', name: '왜 싸웠어?', labels: { y1:'너 때문이야', y2:'나 때문 같아', x1:'화내는 쪽', x2:'참는 쪽' }, active: false },
+      { id: 'q20', name: '화해는?', labels: { y1:'먼저 사과한다', y2:'상대방을 기다린다', x1:'속마음/풀림', x2:'속마음/안 풀림' }, active: false },
+      { id: 'q21', name: '사과의 방식', labels: { y1:'직접적', y2:'간접적', x1:'바로 한다', x2:'오래 걸린다' }, active: false },
+    ]
+  }
+];
+let categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+
+// ── 타이틀 ──
+function renderTitle() {
+  const raw = document.getElementById('titleInput').value;
+  const emColor = document.getElementById('titleEmColor').value;
+  const txColor = document.getElementById('titleTxColor').value;
+  const html = raw.replace(/\*(.*?)\*/g, `<span style="color:${emColor}">$1</span>`);
+  const el = document.getElementById('previewTitle');
+  el.style.color = txColor;
+  el.innerHTML = html;
+}
+
+// ── 마커 타입 전환 ──
+function switchMarkerType(t) {
+  if (markerType === t) return;
+  markerType = t;
+  markers.forEach(m => document.querySelectorAll('[data-marker-id="' + m.id + '"]').forEach(el => el.remove()));
+  markers = []; markerIdCnt = 0; uploadedFiles = {};
+  markerIdCnt++;
+  markers.push({ id: 'mk' + markerIdCnt, color: '#f2c2cd', src: null });
+  document.getElementById('typeColor').classList.toggle('active', t === 'color');
+  document.getElementById('typeImg').classList.toggle('active', t === 'image');
+  renderMarkerRows();
+}
+
+function switchModalTab(tab) {
+  document.getElementById('paneEdit').style.display = tab === 'edit' ? '' : 'none';
+  document.getElementById('paneNew').style.display  = tab === 'new'  ? '' : 'none';
+  document.getElementById('tabEdit').classList.toggle('active', tab === 'edit');
+  document.getElementById('tabNew').classList.toggle('active',  tab === 'new');
+}
+
+function allQuads() { return categories.flatMap(c => c.quads); }
+
+function confirmNew() {
+  const name = document.getElementById('newSubject').value.trim();
+  if (!name) return;
+  const catId = document.getElementById('newCategory').value;
+  let targetCat;
+  if (catId === 'custom') {
+    targetCat = categories.find(c => c.id === 'cat_custom');
+    if (!targetCat) {
+      targetCat = { id: 'cat_custom', name: '커스텀', quads: [], collapsed: false };
+      categories.push(targetCat);
+    }
+  } else {
+    targetCat = categories.find(c => c.id === catId);
+  }
+  if (targetCat) targetCat.quads.push({
+    id: 'q' + Date.now(), name,
+    labels: {
+      y1: document.getElementById('nly1').value.trim() || 'y1',
+      y2: document.getElementById('nly2').value.trim() || 'y2',
+      x1: document.getElementById('nlx1').value.trim() || 'x1',
+      x2: document.getElementById('nlx2').value.trim() || 'x2',
+    },
+    active: false
+  });
+  ['newSubject','nly1','nly2','nlx1','nlx2'].forEach(id => document.getElementById(id).value = '');
+  renderQuadBtns();
+  closeEditModal();
+}
+
+// ── 마커 행 렌더 ──
+function renderMarkerRows() {
+  const el = document.getElementById('markerRows');
+  el.innerHTML = '';
+  markers.forEach(m => {
+    const row = document.createElement('div');
+    row.className = 'marker-row';
+    row.dataset.id = m.id;
+
+    if (markerType === 'color') {
+      const swatch = document.createElement('div');
+      swatch.className = 'color-swatch';
+      swatch.style.background = m.color || '#f2c2cd';
+      const ci = document.createElement('input');
+      ci.type = 'color'; ci.value = m.color || '#f2c2cd';
+      ci.oninput = (e) => { m.color = e.target.value; swatch.style.background = e.target.value; hexInput.value = e.target.value; };
+      swatch.appendChild(ci);
+      const hexInput = document.createElement('input');
+      hexInput.className = 'hex-input'; hexInput.value = m.color || '#f2c2cd'; hexInput.maxLength = 7;
+      hexInput.oninput = (e) => {
+        const v = e.target.value;
+        if (/^#[0-9a-fA-F]{6}$/.test(v)) { m.color = v; swatch.style.background = v; ci.value = v; }
+      };
+      const copyBtn = btn('📌', () => copyMarker(m.id), '복사');
+      const cnt = document.createElement('span');
+      cnt.className = 'marker-count'; cnt.id = 'cnt_' + m.id; cnt.textContent = countMarkersOnPreview(m.id);
+      const delBtn = btn('✕', () => removeMarkerRow(m.id), '삭제');
+      row.append(swatch, hexInput, copyBtn, cnt, delBtn);
+    } else {
+      const thumbEl = document.createElement('div');
+      thumbEl.className = 'thumb'; thumbEl.id = 'thumb_' + m.id;
+      if (m.src) {
+        const img = document.createElement('img'); img.src = m.src; img.alt = '';
+        thumbEl.appendChild(img);
+      } else { thumbEl.textContent = '🖼️'; }
+
+      const fileLabel = document.createElement('label');
+      fileLabel.className = 'file-label'; fileLabel.innerHTML = '업로드';
+      const fi = document.createElement('input');
+      fi.type = 'file'; fi.accept = 'image/*';
+      fi.onchange = (e) => handleImgUpload(e, m.id);
+      fileLabel.appendChild(fi);
+
+      const copyBtn = btn('📌', () => copyMarker(m.id), '복사');
+      const cnt = document.createElement('span');
+      cnt.className = 'marker-count'; cnt.id = 'cnt_' + m.id; cnt.textContent = countMarkersOnPreview(m.id);
+      const delBtn = btn('✕', () => removeMarkerRow(m.id), '삭제');
+      row.append(thumbEl, fileLabel, copyBtn, cnt, delBtn);
+
+      if (m.src) {
+        const wrapper = document.createElement('div');
+        wrapper.style.cssText = 'width:100%;display:flex;align-items:center;gap:6px;margin-top:6px;';
+        const label = document.createElement('span');
+        label.textContent = 'W'; label.style.cssText = 'font-size:11px;color:var(--text-muted);flex-shrink:0;';
+        const wInput = document.createElement('input');
+        wInput.type = 'number'; wInput.min = 10; wInput.max = 2000;
+        wInput.value = uploadedFiles[m.id]?.w || m.naturalW || 100;
+        wInput.style.cssText = 'flex:1;border:1px solid var(--pink);border-radius:7px;padding:4px 8px;font-size:12px;font-family:var(--font-sans);outline:none;color:var(--text);background:var(--white);';
+        wInput.oninput = () => {
+          const w = Math.max(10, parseInt(wInput.value) || 10);
+          if (!uploadedFiles[m.id]) uploadedFiles[m.id] = {};
+          uploadedFiles[m.id].w = w;
+          syncMarkerSizeOnPreview(m.id, w);
+        };
+        const unit = document.createElement('span');
+        unit.textContent = 'px'; unit.style.cssText = 'font-size:11px;color:var(--text-muted);flex-shrink:0;';
+        wrapper.append(label, wInput, unit);
+        row.style.flexWrap = 'wrap';
+        row.appendChild(wrapper);
+      }
+    }
+    el.appendChild(row);
+  });
+}
+
+function btn(label, cb, title) {
+  const b = document.createElement('button');
+  b.className = 'icon-btn'; b.textContent = label; b.title = title || '';
+  b.onclick = (e) => { e.stopPropagation(); cb(); };
+  return b;
+}
+
+function addMarkerRow() {
+  markerIdCnt++;
+  markers.push({ id: 'mk' + markerIdCnt, color: '#f2c2cd', src: null, type: markerType });
+  renderMarkerRows();
+}
+
+function removeMarkerRow(id) {
+  markers = markers.filter(m => m.id !== id);
+  document.querySelectorAll('[data-marker-id="' + id + '"]').forEach(el => el.remove());
+  renderMarkerRows();
+}
+
+// ── 이미지 업로드 (Base64) ──
+function handleImgUpload(e, id) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const thumb = document.getElementById('thumb_' + id);
+  if (thumb) thumb.textContent = '⏳';
+
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const base64 = ev.target.result;
+    const m = markers.find(x => x.id === id);
+    if (!m) { overlay.style.display = 'none'; return; }
+    m.src = base64;
+
+    const tmp = new Image();
+    tmp.onload = () => {
+      m.naturalW = tmp.naturalWidth;
+      m.naturalH = tmp.naturalHeight;
+      if (!uploadedFiles[id]) uploadedFiles[id] = {};
+      uploadedFiles[id].src = base64;
+      uploadedFiles[id].w = tmp.naturalWidth;
+
+      document.querySelectorAll('[data-marker-id="' + id + '"]').forEach(el => {
+        const img = el.querySelector('img');
+        if (!img) return;
+        img.src = base64;
+        el.style.width = tmp.naturalWidth + 'px';
+        el.style.height = tmp.naturalHeight + 'px';
+      });
+      renderMarkerRows();
+      overlay.style.display = 'none';
+    };
+    tmp.onerror = () => { overlay.style.display = 'none'; };
+    tmp.src = base64;
+  };
+  reader.readAsDataURL(file);
+}
+
+function syncMarkerSizeOnPreview(markerId, w) {
+  document.querySelectorAll('[data-marker-id="' + markerId + '"]').forEach(el => {
+    const img = el.querySelector('img');
+    if (!img) return;
+    const ratio = img.naturalHeight / img.naturalWidth;
+    const h = Math.round(w * ratio);
+    img.style.width = w + 'px'; img.style.height = h + 'px';
+    el.style.width = w + 'px'; el.style.height = h + 'px';
+  });
+}
+
+function countMarkersOnPreview(id) { return document.querySelectorAll('[data-marker-id="' + id + '"]').length; }
+function updateCount(id) { const el = document.getElementById('cnt_' + id); if (el) el.textContent = countMarkersOnPreview(id); }
+
+// ── 마커 복사(프리뷰) ──
+function copyMarker(id) {
+  const m = markers.find(x => x.id === id);
+  if (!m) return;
+  const initX = 40 + Math.random() * 200;
+  const initY = 40 + Math.random() * 200;
+  copyMarkerAt(id, initX, initY, uploadedFiles[id]?.w || m.naturalW);
+}
+
+function copyMarkerAt(id, x, y, w) {
+  const m = markers.find(mk => mk.id === id);
+  if (!m) return;
+  const preview = document.getElementById('preview');
+  const el = document.createElement('div');
+  el.className = 'preview-marker';
+  el.dataset.markerId = id;
+  el.dataset.ix = x; el.dataset.iy = y; el.dataset.curScale = 1;
+  el.style.transformOrigin = 'top left';
+
+  if (markerType === 'image' && m.src) {
+    el.style.cssText = `width:auto;height:auto;left:0;top:0;transform:translate(${x}px,${y}px) scale(1);border-radius:0;border:none;background:transparent;overflow:visible;`;
+    const img = document.createElement('img');
+    img.src = m.src; img.alt = '';
+    img.style.cssText = 'display:block;pointer-events:none;';
+    el.appendChild(img);
+    const applySize = () => {
+      const savedW = w || img.naturalWidth;
+      if (!savedW) return;
+      const h = Math.round(savedW * img.naturalHeight / img.naturalWidth);
+      el.style.width = savedW + 'px'; el.style.height = h + 'px';
+      img.style.width = savedW + 'px'; img.style.height = h + 'px';
+    };
+    img.onload = applySize;
+    if (img.complete && img.naturalWidth) applySize();
+  } else {
+    el.style.cssText = `width:24px;height:24px;left:0;top:0;transform:translate(${x}px,${y}px) scale(1);background:${m.color||'#f2c2cd'};border:2px solid rgba(0,0,0,0.1);border-radius:50%;`;
+  }
+
+  const del = document.createElement('button');
+  del.style.cssText = 'position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:#ff3030;color:#fff;border:none;font-size:10px;cursor:pointer;display:none;align-items:center;justify-content:center;line-height:1;';
+  del.textContent = '✕';
+  del.onclick = (e) => { e.stopPropagation(); el.remove(); updateCount(id); };
+  el.appendChild(del);
+  el.onmouseenter = () => del.style.display = 'flex';
+  el.onmouseleave = () => del.style.display = 'none';
+
+  preview.appendChild(el);
+  applyInteract(el, id);
+  updateCount(id);
+}
+
+function applyInteract(el, markerId) {
+  el.dataset.ix = el.dataset.ix || 0;
+  el.dataset.iy = el.dataset.iy || 0;
+  el.dataset.curScale = el.dataset.curScale || 1;
+  const isSticker = !!el.querySelector('img');
+
+  interact(el)
+    .draggable({
+      listeners: {
+        move(e) {
+          const x = (parseFloat(el.dataset.ix) || 0) + e.dx;
+          const y = (parseFloat(el.dataset.iy) || 0) + e.dy;
+          el.dataset.ix = x; el.dataset.iy = y;
+          const sc = parseFloat(el.dataset.curScale) || 1;
+          el.style.transform = `translate(${x}px,${y}px) scale(${sc})`;
+        }
+      }
+    })
+    .gesturable({
+      listeners: {
+        move(e) {
+          if (!isSticker) return;
+          const sc = Math.max(0.1, (parseFloat(el.dataset.curScale) || 1) * (1 + e.ds));
+          el.dataset.curScale = sc;
+          const x = parseFloat(el.dataset.ix) || 0;
+          const y = parseFloat(el.dataset.iy) || 0;
+          el.style.transform = `translate(${x}px,${y}px) scale(${sc})`;
+        }
+      }
+    });
+
+  if (!isSticker) return;
+  el.addEventListener('wheel', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (Math.abs(e.deltaY) < 3) return;
+    const img = el.querySelector('img');
+    if (!img) return;
+    const delta = e.deltaY > 0 ? 0.97 : 1.03;
+    const curW = parseInt(img.style.width) || img.naturalWidth;
+    const newW = Math.max(10, Math.round(curW * delta));
+    if (uploadedFiles[markerId]) uploadedFiles[markerId].w = newW;
+    syncMarkerSizeOnPreview(markerId, newW);
+    syncWInputFromPreview(markerId, newW);
+  }, { passive: false });
+}
+
+function syncWInputFromPreview(markerId, w) {
+  const row = document.querySelector('[data-id="' + markerId + '"]');
+  if (!row) return;
+  const wInput = row.querySelector('input[type="number"]');
+  if (wInput) wInput.value = w;
+}
+
+// ── 사분면 버튼 렌더 ──
+function renderQuadBtns() {
+  const g = document.getElementById('quadGrid');
+  g.innerHTML = '';
+  categories.forEach(cat => {
+    const card = document.createElement('div');
+    card.className = 'quad-category-card';
+    const catHeader = document.createElement('div');
+    catHeader.className = 'quad-category-header';
+    const catLabel = document.createElement('span');
+    catLabel.className = 'quad-category-label'; catLabel.textContent = cat.name;
+    const catBtns = document.createElement('div');
+    catBtns.style.cssText = 'display:flex;gap:4px;margin-left:auto;';
+
+    const selectAllBtn = document.createElement('button');
+    selectAllBtn.className = 'cat-action-btn'; selectAllBtn.title = '전체 선택';
+    selectAllBtn.innerHTML = '<i class="bi bi-check-all"></i>';
+    selectAllBtn.onclick = (e) => {
+      e.stopPropagation();
+      const allOn = cat.quads.every(q => q.active);
+      if (allOn) { cat.quads.forEach(q => q.active = false); }
+      else {
+        allQuads().forEach(q => q.active = false);
+        cat.quads.slice(0, 4).forEach(q => q.active = true);
+        if (!titleLocked) { document.getElementById('titleInput').value = cat.name; renderTitle(); }
+      }
+      renderQuadBtns(); renderPreviewQuads();
+    };
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.className = 'cat-action-btn'; toggleBtn.title = '접기/펼치기';
+    toggleBtn.innerHTML = cat.collapsed ? '<i class="bi bi-chevron-down"></i>' : '<i class="bi bi-chevron-up"></i>';
+    toggleBtn.onclick = (e) => { e.stopPropagation(); cat.collapsed = !cat.collapsed; renderQuadBtns(); };
+
+    catBtns.append(selectAllBtn, toggleBtn);
+    catHeader.append(catLabel, catBtns);
+    card.appendChild(catHeader);
+
+    const grid = document.createElement('div');
+    grid.className = 'quad-category-grid';
+    if (cat.collapsed) grid.style.display = 'none';
+
+    cat.quads.forEach(q => {
+      const b = document.createElement('button');
+      b.className = 'quad-btn' + (q.active ? ' active' : '');
+      b.textContent = q.name;
+      b.onclick = () => {
+        const active = allQuads().filter(x => x.active);
+        if (!q.active && active.length >= 4) return;
+        q.active = !q.active;
+        renderQuadBtns(); renderPreviewQuads();
+      };
+      grid.appendChild(b);
+    });
+
+    card.appendChild(grid);
+    g.appendChild(card);
+  });
+}
+
+// ── 프리뷰 사분면 렌더 ──
+function renderPreviewQuads() {
+  const active = allQuads().filter(q => q.active);
+  const container = document.getElementById('previewQuadGrid');
+  container.innerHTML = '';
+  if (active.length === 0) return;
+  container.className = 'preview-quad-grid ' + (active.length >= 3 ? 'grid-2x2' : 'grid-2x1');
+  active.forEach(q => {
+    const card = document.createElement('div');
+    card.className = 'quad-card';
+    const titleEl = document.createElement('div');
+    titleEl.className = 'quad-title'; titleEl.textContent = q.name;
+    card.appendChild(titleEl);
+    card.appendChild(makeSVG(q));
+    container.appendChild(card);
+  });
+}
+
+function makeSVG(q) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 200 200');
+  const defs = document.createElementNS(ns, 'defs');
+  const marker = document.createElementNS(ns, 'marker');
+  marker.setAttribute('id', 'arr_' + q.id);
+  marker.setAttribute('markerWidth', '6'); marker.setAttribute('markerHeight', '6');
+  marker.setAttribute('refX', '3'); marker.setAttribute('refY', '3');
+  marker.setAttribute('orient', 'auto');
+  defs.appendChild(marker);
+
+  const bg = document.createElementNS(ns, 'rect');
+  bg.setAttribute('width', '200'); bg.setAttribute('height', '200');
+  bg.setAttribute('fill', '#f7f7f7'); bg.setAttribute('rx', '10');
+
+  const hLine = makeLine(ns, 10, 100, 190, 100);
+  const vLine = makeLine(ns, 100, 10, 100, 190);
+  [hLine, vLine].forEach(l => {
+    l.setAttribute('stroke', '#bababa'); l.setAttribute('stroke-width', '1');
+    l.setAttribute('marker-end', 'url(#arr_' + q.id + ')');
+  });
+
+  const lblY1 = makeText(ns, q.labels.y1, 100, 18, '8px', '#333333', 'bold');
+  const lblY2 = makeText(ns, q.labels.y2, 100, 183, '8px', '#333333', 'bold');
+  const lblX1 = makeText(ns, q.labels.x1, 14, 102, '8px', '#333333', 'bold', 'start');
+  const lblX2 = makeText(ns, q.labels.x2, 186, 102, '8px', '#333333', 'bold', 'end');
+
+  svg.append(defs, bg, hLine, vLine, lblY1, lblY2, lblX1, lblX2);
+  return svg;
+}
+
+function makeLine(ns, x1, y1, x2, y2) {
+  const l = document.createElementNS(ns, 'line');
+  l.setAttribute('x1', x1); l.setAttribute('y1', y1);
+  l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+  return l;
+}
+
+function makeText(ns, txt, x, y, fs, fill, fw = 'normal', anchor = 'middle') {
+  const parts = txt.split('/');
+  const t = document.createElementNS(ns, 'text');
+  t.setAttribute('x', x); t.setAttribute('y', y);
+  t.setAttribute('font-size', fs); t.setAttribute('fill', fill);
+  t.setAttribute('font-weight', fw); t.setAttribute('text-anchor', anchor);
+  t.setAttribute('dominant-baseline', 'middle');
+  t.setAttribute('font-family', 'Noto Sans KR,sans-serif');
+  t.setAttribute('stroke', '#f7f7f7'); t.setAttribute('stroke-width', '3');
+  t.setAttribute('paint-order', 'stroke fill');
+  if (parts.length === 1) { t.textContent = txt; return t; }
+  const lineH = parseFloat(fs) * 1.3;
+  const offsetY = -((parts.length - 1) * lineH) / 2;
+  parts.forEach((part, i) => {
+    const ts = document.createElementNS(ns, 'tspan');
+    ts.setAttribute('x', x); ts.setAttribute('dy', i === 0 ? offsetY : lineH);
+    ts.textContent = part.trim();
+    t.appendChild(ts);
+  });
+  return t;
+}
+
+// ── 편집 모달 ──
+function openEditModal() {
+  const sel = document.getElementById('editSubject');
+  sel.innerHTML = '';
+  allQuads().forEach(q => {
+    const o = document.createElement('option');
+    o.value = q.id; o.textContent = q.name; sel.appendChild(o);
+  });
+  const catSel = document.getElementById('newCategory');
+  if (catSel) {
+    catSel.innerHTML = '';
+    categories.forEach(cat => {
+      const o = document.createElement('option');
+      o.value = cat.id; o.textContent = cat.name; catSel.appendChild(o);
+    });
+    if (!categories.find(c => c.id === 'cat_custom')) {
+  const customOpt = document.createElement('option');
+    customOpt.value = 'custom'; customOpt.textContent = '커스텀';
+    catSel.appendChild(customOpt);
+  }
+  }
+  loadSubjectData();
+  document.getElementById('overlay').classList.remove('hidden');
+  applyModalDrag();
+}
+
+function loadSubjectData() {
+  const id = document.getElementById('editSubject').value;
+  const q = allQuads().find(x => x.id === id);
+  if (!q) return;
+  document.getElementById('editNewSubject').value = q.name;
+  document.getElementById('ly1').value = q.labels.y1;
+  document.getElementById('ly2').value = q.labels.y2;
+  document.getElementById('lx1').value = q.labels.x1;
+  document.getElementById('lx2').value = q.labels.x2;
+}
+
+function confirmEdit() {
+  const id = document.getElementById('editSubject').value;
+  const q = allQuads().find(x => x.id === id);
+  if (!q) return;
+  const name = document.getElementById('editNewSubject').value.trim();
+  if (name) q.name = name;
+  q.labels.y1 = document.getElementById('ly1').value.trim() || q.labels.y1;
+  q.labels.y2 = document.getElementById('ly2').value.trim() || q.labels.y2;
+  q.labels.x1 = document.getElementById('lx1').value.trim() || q.labels.x1;
+  q.labels.x2 = document.getElementById('lx2').value.trim() || q.labels.x2;
+  renderQuadBtns(); renderPreviewQuads(); closeEditModal();
+}
+
+function closeEditModal() { document.getElementById('overlay').classList.add('hidden'); }
+function closeEditOnBg(e) { if (e.target === document.getElementById('overlay')) closeEditModal(); }
+
+function applyModalDrag() {
+  const modal = document.getElementById('editModal');
+  interact(modal).draggable({
+    listeners: {
+      move(e) {
+        const x = (parseFloat(modal.dataset.x) || 0) + e.dx;
+        const y = (parseFloat(modal.dataset.y) || 0) + e.dy;
+        modal.dataset.x = x; modal.dataset.y = y;
+        modal.style.transform = `translate(${x}px,${y}px)`;
+      }
+    }
+  });
+}
+
+// ── 코멘트 ──
+function addComment() {
+  if (editingCommentId) {
+    editingCommentId = null;
+    document.getElementById('commentText').value = '';
+    updateAddBtn();
+    return;
+  }
+  const text = document.getElementById('commentText').value.trim();
+  if (!text) return;
+  const bg = document.getElementById('commentBg').value;
+  const tx = document.getElementById('commentTx').value;
+  commentIdCnt++;
+  addCommentToPreview('cm' + commentIdCnt, text, bg, tx);
+  document.getElementById('commentText').value = '';
+}
+
+function syncCommentColor() {
+  if (!editingCommentId) return;
+  const el = document.getElementById(editingCommentId);
+  if (!el) return;
+  el.style.background = document.getElementById('commentBg').value;
+  el.style.color = document.getElementById('commentTx').value;
+  const text = document.getElementById('commentText').value;
+  const del = el.querySelector('.comment-delete');
+  el.textContent = text;
+  el.dataset.text = text;
+  if (del) el.appendChild(del);
+  updateColorPresets();
+}
+
+function addCommentToPreview(id, text, bg, tx) {
+  const preview = document.getElementById('preview');
+  const el = document.createElement('div');
+  el.className = 'preview-comment'; el.id = id;
+  const initX = 60 + Math.random() * 200;
+  const initY = 60 + Math.random() * 200;
+  el.dataset.ix = initX; el.dataset.iy = initY; el.dataset.curScale = 1;
+  el.style.transformOrigin = 'top left';
+  el.style.left = '0px'; el.style.top = '0px';
+  el.style.transform = `translate(${initX}px,${initY}px)`;
+  el.style.background = bg; el.style.color = tx;
+  el.style.whiteSpace = 'pre-wrap';
+  el.dataset.text = text; el.textContent = text;
+
+  const del = document.createElement('button');
+  del.className = 'comment-delete'; del.textContent = '✕';
+  del.onclick = (e) => { e.stopPropagation(); el.remove(); updateColorPresets(); };
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    loadCommentToEditor(el.id, el.dataset.text, el.style.background, el.style.color);
+  });
+  el.appendChild(del);
+  preview.appendChild(el);
+
+  interact(el).draggable({
+    listeners: {
+      move(e) {
+        const x = (parseFloat(el.dataset.ix) || 0) + e.dx;
+        const y = (parseFloat(el.dataset.iy) || 0) + e.dy;
+        el.dataset.ix = x; el.dataset.iy = y;
+        el.style.transform = `translate(${x}px,${y}px)`;
+      }
+    }
+  });
+  updateColorPresets();
+}
+
+function addCommentToPreviewAt(id, text, bg, tx, x, y) {
+  const preview = document.getElementById('preview');
+  const el = document.createElement('div');
+  el.className = 'preview-comment'; el.id = id;
+  el.dataset.ix = x; el.dataset.iy = y; el.dataset.curScale = 1;
+  el.style.transformOrigin = 'top left';
+  el.style.left = '0px'; el.style.top = '0px';
+  el.style.transform = `translate(${x}px,${y}px)`;
+  el.style.background = bg; el.style.color = tx;
+  el.style.whiteSpace = 'pre-wrap';
+  el.dataset.text = text; el.textContent = text;
+
+  const del = document.createElement('button');
+  del.className = 'comment-delete'; del.textContent = '✕';
+  del.onclick = (e) => { e.stopPropagation(); el.remove(); updateColorPresets(); };
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    loadCommentToEditor(el.id, el.dataset.text, el.style.background, el.style.color);
+  });
+  el.appendChild(del);
+  preview.appendChild(el);
+
+  interact(el).draggable({
+    listeners: {
+      move(e) {
+        const nx = (parseFloat(el.dataset.ix) || 0) + e.dx;
+        const ny = (parseFloat(el.dataset.iy) || 0) + e.dy;
+        el.dataset.ix = nx; el.dataset.iy = ny;
+        el.style.transform = `translate(${nx}px,${ny}px)`;
+      }
+    }
+  });
+  updateColorPresets();
+}
+
+function loadCommentToEditor(id, text, bg, tx) {
+  editingCommentId = id;
+  document.getElementById('commentText').value = text;
+  document.getElementById('commentBg').value = rgbToHex(bg) || bg;
+  document.getElementById('bgColorSwatch').style.background = bg;
+  document.getElementById('commentTx').value = rgbToHex(tx) || tx;
+  document.getElementById('txColorSwatch').style.background = tx;
+  updateAddBtn();
+  document.getElementById('commentText').focus();
+}
+
+function clearCommentEditMode() { editingCommentId = null; updateAddBtn(); }
+
+function updateAddBtn() {
+  const addBtn = document.getElementById('addCommentBtn');
+  const copyBtn = document.getElementById('copyCommentBtn');
+  if (editingCommentId) {
+    addBtn.textContent = '✕ 선택 해제';
+    addBtn.style.background = 'var(--pink-light)';
+    addBtn.style.border = '1.5px dashed var(--pink-mid)';
+    copyBtn.style.display = '';
+  } else {
+    addBtn.textContent = '추가';
+    addBtn.style.background = '';
+    addBtn.style.border = '';
+    copyBtn.style.display = 'none';
+  }
+}
+
+function copyComment() {
+  const bg = document.getElementById('commentBg').value;
+  const tx = document.getElementById('commentTx').value;
+  editingCommentId = null;
+  commentIdCnt++;
+  const newId = 'cm' + commentIdCnt;
+  addCommentToPreview(newId, ' ', bg, tx);
+  const newEl = document.getElementById(newId);
+  if (newEl) loadCommentToEditor(newId, ' ', bg, tx);
+}
+
+function updateColorPresets() {
+  const seen = new Set();
+  const presets = [];
+  document.querySelectorAll('.preview-comment').forEach(el => {
+    const bg = rgbToHex(el.style.background) || el.style.background;
+    const tx = rgbToHex(el.style.color) || el.style.color;
+    const key = bg + '|' + tx;
+    if (!seen.has(key)) { seen.add(key); presets.push({ bg, tx }); }
+  });
+  const row = document.getElementById('colorPresetRow');
+  const container = document.getElementById('colorPresets');
+  container.innerHTML = '';
+  if (presets.length === 0) { row.style.display = 'none'; return; }
+  row.style.display = '';
+  presets.forEach(p => {
+    const chip = document.createElement('div');
+    chip.title = `배경 ${p.bg} / 글자 ${p.tx}`;
+    chip.style.cssText = `width:36px;height:28px;border-radius:6px;background:${p.bg};border:1.5px solid var(--pink);cursor:pointer;flex-shrink:0;transition:transform .15s;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:var(--font-sans);color:${p.tx};`;
+    chip.textContent = 'Aa';
+    chip.onclick = () => applyColorPreset(p.bg, p.tx);
+    chip.onmouseenter = () => chip.style.transform = 'scale(1.1)';
+    chip.onmouseleave = () => chip.style.transform = '';
+    container.appendChild(chip);
+  });
+}
+
+function applyColorPreset(bg, tx) {
+  document.getElementById('commentBg').value = bg;
+  document.getElementById('bgColorSwatch').style.background = bg;
+  document.getElementById('commentTx').value = tx;
+  document.getElementById('txColorSwatch').style.background = tx;
+  syncCommentColor();
+}
+
+function rgbToHex(rgb) {
+  const m = rgb.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+  if (!m) return rgb;
+  return '#' + [m[1], m[2], m[3]].map(n => parseInt(n).toString(16).padStart(2, '0')).join('');
+}
+
+// ── 이미지 저장 ──
+function saveImage() {
+  const el = document.getElementById('preview');
+  const comments = el.querySelectorAll('.preview-comment');
+  comments.forEach(c => c.style.paddingTop = '2px');
+  html2canvas(el, {
+    scale: 2, useCORS: true, allowTaint: false,
+    backgroundColor: '#ffffff', logging: false,
+  }).then(canvas => {
+    comments.forEach(c => c.style.paddingTop = '');
+    const link = document.createElement('a');
+    link.download = '사분면_성향체크.png';
+    link.href = canvas.toDataURL('image/png', 1.0);
+    link.click();
+  });
+}
+
+function toggleTitleLock() {
+  titleLocked = !titleLocked;
+  document.getElementById('titleLockBtn').textContent = titleLocked ? '⛓️‍💥' : '🔗';
+}
+
+// ── 프리셋 저장/불러오기 ──
+function openPresetModal() { document.getElementById('presetOverlay').classList.remove('hidden'); }
+function closePresetModal() { document.getElementById('presetOverlay').classList.add('hidden'); }
+function closePresetOnBg(e) { if (e.target === document.getElementById('presetOverlay')) closePresetModal(); }
+
+function downloadPreset() {
+  const data = serializeState();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '사분면_프리셋.json';
+  a.click();
+  closePresetModal();
+}
+
+function serializeState() {
+  const title = {
+    text: document.getElementById('titleInput').value,
+    emColor: document.getElementById('titleEmColor').value,
+    txColor: document.getElementById('titleTxColor').value,
+  };
+
+  // 마커: src는 base64 그대로 저장
+  const markerData = markers.map(m => {
+    const instances = [];
+    document.querySelectorAll('[data-marker-id="' + m.id + '"]').forEach(el => {
+      const x = parseFloat(el.dataset.ix) || 0;
+      const y = parseFloat(el.dataset.iy) || 0;
+      const img = el.querySelector('img');
+      const w = img ? parseInt(img.style.width) || null : null;
+      instances.push({ x, y, w });
+    });
+    return { id: m.id, color: m.color || null, src: m.src || null, instances };
+  });
+
+  const quadData = categories.flatMap(cat =>
+    cat.quads.map(q => ({ id: q.id, catId: cat.id, name: q.name, active: q.active, labels: { ...q.labels } }))
+  );
+
+  const commentData = [];
+  document.querySelectorAll('.preview-comment').forEach(el => {
+    commentData.push({
+      id: el.id,
+      text: el.dataset.text || el.textContent.replace('✕', '').trim(),
+      bg: rgbToHex(el.style.background) || el.style.background,
+      tx: rgbToHex(el.style.color) || el.style.color,
+      x: parseFloat(el.dataset.ix) || 0,
+      y: parseFloat(el.dataset.iy) || 0,
+    });
+  });
+
+  return { title, markerType, markers: markerData, quads: quadData, comments: commentData };
+}
+
+function uploadPreset(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      deserializeState(data);
+      closePresetModal();
+    } catch { alert('파일을 읽을 수 없습니다.'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function deserializeState(data) {
+  // ① 타이틀
+  document.getElementById('titleInput').value = data.title.text;
+  document.getElementById('titleEmColor').value = data.title.emColor;
+  document.getElementById('titleEmSwatch').style.background = data.title.emColor;
+  document.getElementById('titleTxColor').value = data.title.txColor;
+  document.getElementById('titleTxSwatch').style.background = data.title.txColor;
+  renderTitle();
+
+  // ② 마커
+  markerType = data.markerType;
+  document.getElementById('typeColor').classList.toggle('active', markerType === 'color');
+  document.getElementById('typeImg').classList.toggle('active', markerType === 'image');
+  document.querySelectorAll('.preview-marker').forEach(el => el.remove());
+  markers = []; markerIdCnt = 0; uploadedFiles = {};
+
+  data.markers.forEach(m => {
+    markerIdCnt++;
+    const marker = { id: m.id, color: m.color, src: m.src || null };
+    markers.push(marker);
+    if (m.src) uploadedFiles[m.id] = { src: m.src, w: m.instances[0]?.w || 100 };
+    m.instances.forEach(inst => copyMarkerAt(m.id, inst.x, inst.y, inst.w));
+  });
+  renderMarkerRows();
+
+  // ③ 사분면
+  data.quads.forEach(saved => {
+    const q = allQuads().find(x => x.id === saved.id);
+    if (q) { q.active = saved.active; q.name = saved.name; q.labels = { ...saved.labels }; }
+  });
+  renderQuadBtns(); renderPreviewQuads();
+
+  // ④ 코멘트
+  document.querySelectorAll('.preview-comment').forEach(el => el.remove());
+  commentIdCnt = 0;
+  data.comments.forEach(c => {
+    commentIdCnt++;
+    addCommentToPreviewAt(c.id, c.text, c.bg, c.tx, c.x, c.y);
+  });
+  updateColorPresets();
+}
+
+function openNotice() { document.getElementById('noticeOverlay').classList.remove('hidden'); }
+function closeNotice() { document.getElementById('noticeOverlay').classList.add('hidden'); }
+function closeNoticeOnBg(e) { if (e.target === document.getElementById('noticeOverlay')) closeNotice(); }
+
+// ── 초기화 ──
+function init() {
+  openNotice();
+  document.getElementById('titleLockBtn').onclick = toggleTitleLock;
+  document.addEventListener('click', (e) => {
+    if (!editingCommentId) return;
+    if (document.getElementById('commentSection').contains(e.target)) return;
+    if (e.target.closest('.preview-comment')) return;
+    editingCommentId = null;
+    document.getElementById('commentText').value = '';
+    updateAddBtn();
+  });
+  markerIdCnt++;
+  markers.push({ id: 'mk1', color: '#f2c2cd', src: null });
+  renderMarkerRows(); renderQuadBtns(); renderPreviewQuads(); renderTitle();
+}
+
+init();
+</script>
+
+</body>
+</html>
